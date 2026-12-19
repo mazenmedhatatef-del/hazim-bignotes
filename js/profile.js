@@ -33,6 +33,8 @@ const PROFILES = {
     pet: {
       name: "Rain",
       photo: "assets/rain.jpg",
+      desc: "Fluffy silver · amber eyes",
+      swatch: ["url(assets/rain-sm.jpg) center/cover", "#c9963b"],
       lines: [
         "Rain believes in you.",
         "Rain says: one more card?",
@@ -53,6 +55,44 @@ const PROFILES = {
       "Strong foundations, strong recovery. One lecture today.",
       "Every patient you'll help starts with today's page.",
       "Consistency is the best exercise prescription.",
+    ],
+  },
+  retaj: {
+    id: "retaj",
+    ns: "bignotes-retaj",
+    name: "Retaj",
+    field: "dental",
+    german: false,
+    student: "dental (BDS) student",
+    tagline: "Future dentist, <b>brilliant smile</b>.",
+    casesLabel: "Dental cases",
+    chips: ["PDF → MCQs", "FSRS cards", "AI tutor", "Dental cases"],
+    footer: 'made for <b style="color:var(--primary)">Retaj</b> · keep smiling',
+    reference: "dental",
+    theme: "smile",
+    pet: {
+      name: "Sparkle",
+      photo: "assets/tooth.svg",
+      desc: "Pearly white · mint · a happy molar",
+      swatch: ["url(assets/tooth.svg) center/cover", "#3bb59d"],
+      lines: [
+        "Sparkle says: you're doing great, Retaj!",
+        "One more card? I'm all enamel ears.",
+        "Brush twice, revise daily.",
+        "No cavities in your knowledge today.",
+        "Future Dr. Retaj, the best smile in clinic.",
+        "Chew through one lecture, then rest.",
+        "Molar-ly proud of you.",
+      ],
+    },
+    lines: [
+      "Small daily reviews beat one all-nighter. Like flossing.",
+      "18 21 36 48: you'll read FDI like your own name.",
+      "Enamel can't grow back. Good habits can.",
+      "Diagnose, plan, treat, recall. Revise the same way.",
+      "Every smile you'll fix starts with today's page.",
+      "Know the tooth: crown, roots, canals, contacts.",
+      "Consistency is the best preventive dentistry.",
     ],
   },
   demo: {
@@ -100,6 +140,7 @@ export const PROFILE = detect();
 export const key = (k) => `${PROFILE.ns}.${k}`;
 export const isPhysio = PROFILE.field === "physio";
 export const isSchool = PROFILE.field === "school";
+export const isDental = PROFILE.field === "dental";
 
 // Demo: the center's name comes from the link (?center=El-Nour) and is remembered on this device.
 function readCenter() {

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="25%" r="85%">
+      <stop offset="0" stop-color="#e9fbf6"/><stop offset="1" stop-color="#9fe3d2"/>
+    </radialGradient>
+    <linearGradient id="enamel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e7eef2"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" fill="url(#bg)"/>
+  <!-- molar: four cusps on top, two roots -->
+  <path d="M58 52c-14 6-20 22-16 40 3 14 9 22 12 34 3 14 3 30 9 40 5 8 13 6 16-3 3-10 5-24 12-32 4-4 10-4 14 0 7 8 9 22 12 32 3 9 11 11 16 3 6-10 6-26 9-40 3-12 9-20 12-34 4-18-2-34-16-40-12-5-24 0-32 4-6 3-12 3-18 0-8-4-18-9-30-4z"
+        fill="url(#enamel)" stroke="#5aa596" stroke-width="5" stroke-linejoin="round"/>
+  <!-- enamel shine -->
+  <path d="M64 66c-6 4-8 12-6 20" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+  <!-- face -->
+  <ellipse cx="82" cy="98" rx="6.5" ry="8.5" fill="#2f3d44"/>
+  <ellipse cx="118" cy="98" rx="6.5" ry="8.5" fill="#2f3d44"/>
+  <circle cx="84.5" cy="94.5" r="2.4" fill="#fff"/>
+  <circle cx="120.5" cy="94.5" r="2.4" fill="#fff"/>
+  <ellipse cx="70" cy="114" rx="9" ry="5.5" fill="#f6a7b6" opacity=".75"/>
+  <ellipse cx="130" cy="114" rx="9" ry="5.5" fill="#f6a7b6" opacity=".75"/>
+  <path d="M88 114q12 13 24 0" fill="none" stroke="#2f3d44" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- sparkles -->
+  <path d="M152 40l4 11 11 4-11 4-4 11-4-11-11-4 11-4z" fill="#fff"/>
+  <path d="M40 150l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff" opacity=".9"/>
+</svg>

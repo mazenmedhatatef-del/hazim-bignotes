@@ -30,7 +30,7 @@ export async function render(el) {
     hero = {
       eyebrow: "Let's set you up",
       title: "Drop in your first <em>lecture</em>",
-      text: "Upload a lecture PDF and BigNotes turns it into exam-style MCQs, spaced-repetition flashcards and clinical cases.",
+      text: `Upload a lecture PDF and BigNotes turns it into exam-style MCQs, spaced-repetition flashcards and ${PROFILE.casesLabel.toLowerCase()}.`,
       cta: `<a class="btn primary lg" href="#/library">${icon("upload")} Upload a PDF</a>`,
     };
   } else if (dueReview + newAvail > 0) {

@@ -4,7 +4,7 @@ import { inspect } from "../pdf.js";
 import { subjectsMap } from "./common.js";
 import { go } from "../app.js";
 import { openBulk } from "./bulk.js";
-import { isPhysio, isSchool } from "../profile.js";
+import { isPhysio, isSchool, isDental } from "../profile.js";
 
 const PHYSIO_PRESETS = [
   ["Anatomy", "bone"],
@@ -16,6 +16,18 @@ const PHYSIO_PRESETS = [
   ["Neuroanatomy", "microscope"],
   ["Orthopedics", "bone"],
   ["Pathology", "pulse"],
+  ["Pharmacology", "pill"],
+];
+const DENTAL_PRESETS = [
+  ["Dental Anatomy", "bone"],
+  ["Oral Histology", "microscope"],
+  ["Dental Materials", "flask"],
+  ["Operative Dentistry", "target"],
+  ["Prosthodontics", "bone"],
+  ["Oral Pathology", "pulse"],
+  ["Periodontology", "shield"],
+  ["Endodontics", "zap"],
+  ["Oral Surgery", "heart"],
   ["Pharmacology", "pill"],
 ];
 const MED_PRESETS = [
@@ -42,7 +54,7 @@ const SCHOOL_PRESETS = [
   ["History", "calendar"],
   ["Geography", "folder"],
 ];
-const PRESETS = isSchool ? SCHOOL_PRESETS : isPhysio ? PHYSIO_PRESETS : MED_PRESETS;
+const PRESETS = isSchool ? SCHOOL_PRESETS : isDental ? DENTAL_PRESETS : isPhysio ? PHYSIO_PRESETS : MED_PRESETS;
 
 export async function render(el) {
   const { list } = await subjectsMap();

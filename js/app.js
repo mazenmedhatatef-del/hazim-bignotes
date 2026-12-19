@@ -106,7 +106,7 @@ async function router() {
 }
 
 export const THEME_BG = {
-  rain: "#f6f4f1", ocean: "#021024", "ocean-light": "#eef7ff", scrubs: "#05080b", munich: "#f6f6f8", salad: "#f3ead8" };
+  rain: "#f6f4f1", smile: "#f3fbf9", ocean: "#021024", "ocean-light": "#eef7ff", scrubs: "#05080b", munich: "#f6f6f8", salad: "#f3ead8" };
 export function applyTheme() {
   const legacy = { dark: "ocean", light: "ocean-light" };
   const t = legacy[settings.get().theme] || settings.get().theme || "auto";
@@ -211,6 +211,7 @@ if (PROFILE.demo) {
   const sub = document.querySelector(".brand-sub");
   if (sub) sub.textContent = "Study OS · demo";
 }
+if (PROFILE.field === "dental") document.querySelector(".brand-sub").textContent = "Dental study OS";
 // the teachers' demo: school wording + ready-made sample lessons on first visit
 const ready = PROFILE.demo
   ? Promise.all([import("./wording.js").then((m) => m.startSchoolWording()), import("./demo.js").then((m) => m.seedDemo())]).catch((e) => console.warn("demo seed", e))

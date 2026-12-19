@@ -1,6 +1,6 @@
 // Normal lab values (conventional units), USMLE-style reference sheet.
 import { modal, esc } from "./ui.js";
-import { isPhysio, isSchool } from "./profile.js";
+import { isPhysio, isSchool, isDental } from "./profile.js";
 
 // Physiotherapy quick reference (AAOS normal ROM, Oxford MMT, reflexes, Borg).
 export const PHYSIO_REFS = [
@@ -33,7 +33,46 @@ export const PHYSIO_REFS = [
     ["Heart rate", "60–100 bpm"], ["Respiratory rate", "12–20 /min"], ["Blood pressure", "< 120/80 mmHg"], ["SpO₂", "95–100%"],
   ]],
 ];
-export const refLabel = isSchool ? "Formulas" : isPhysio ? "Norms" : "Labs";
+// Dental quick reference (ADA eruption charts, FDI notation, Black's classes).
+export const DENTAL_REFS = [
+  ["FDI two-digit notation", [
+    ["Permanent quadrants", "1 upper right · 2 upper left · 3 lower left · 4 lower right"],
+    ["Primary quadrants", "5 upper right · 6 upper left · 7 lower left · 8 lower right"],
+    ["Second digit", "1 central incisor → 8 third molar (primary: 1 → 5)"],
+    ["Examples", "11 upper right central · 36 lower left first molar · 85 lower right primary 2nd molar"],
+    ["Number of teeth", "Primary 20 · Permanent 32"],
+  ]],
+  ["Primary teeth eruption (months)", [
+    ["Central incisor", "Upper 8–12 · Lower 6–10"], ["Lateral incisor", "Upper 9–13 · Lower 10–16"],
+    ["Canine", "Upper 16–22 · Lower 17–23"], ["First molar", "Upper 13–19 · Lower 14–18"],
+    ["Second molar", "Upper 25–33 · Lower 23–31"],
+  ]],
+  ["Permanent teeth eruption (years)", [
+    ["Central incisor", "Upper 7–8 · Lower 6–7"], ["Lateral incisor", "Upper 8–9 · Lower 7–8"],
+    ["Canine", "Upper 11–12 · Lower 9–10"], ["First premolar", "Upper 10–11 · Lower 10–12"],
+    ["Second premolar", "Upper 10–12 · Lower 11–12"], ["First molar", "6–7"],
+    ["Second molar", "Upper 12–13 · Lower 11–13"], ["Third molar", "17–21"],
+  ]],
+  ["Usual number of roots", [
+    ["Incisors & canines", "1"], ["Upper first premolar", "2 (buccal + palatal)"], ["Other premolars", "1"],
+    ["Upper molars", "3 (mesiobuccal, distobuccal, palatal)"], ["Lower molars", "2 (mesial, distal)"],
+  ]],
+  ["Black's cavity classification", [
+    ["Class I", "Pits & fissures (occlusal, buccal / lingual pits)"], ["Class II", "Proximal surfaces of premolars & molars"],
+    ["Class III", "Proximal of incisors & canines, incisal angle intact"], ["Class IV", "Proximal of incisors & canines, incisal angle involved"],
+    ["Class V", "Cervical third of facial or lingual surfaces"], ["Class VI", "Incisal edges & cusp tips"],
+  ]],
+  ["Periodontal quick values", [
+    ["Normal probing depth", "1–3 mm"], ["Biologic width", "≈ 2 mm (1 mm epithelial + 1 mm connective tissue)"],
+    ["Miller mobility I", "Slightly more than normal"], ["Miller mobility II", "Up to 1 mm in any direction"],
+    ["Miller mobility III", "> 1 mm and/or vertical depressibility"],
+  ]],
+  ["Local anaesthesia (healthy adult)", [
+    ["Lidocaine 2% + adrenaline", "Max 7 mg/kg (≤ 500 mg)"], ["Lidocaine plain", "Max 4.4 mg/kg (≤ 300 mg)"],
+    ["One 1.8 mL cartridge of 2%", "36 mg lidocaine"],
+  ]],
+];
+export const refLabel = isSchool ? "Formulas" : isDental ? "Teeth" : isPhysio ? "Norms" : "Labs";
 
 // Secondary-school quick sheet: constants and the laws students use most.
 export const SCHOOL_REFS = [
@@ -86,15 +125,15 @@ export const LABS = [
 ];
 
 export function openLabs() {
-  const DATA = isSchool ? SCHOOL_REFS : isPhysio ? PHYSIO_REFS : LABS;
-  const body = `<input class="input" id="labq" placeholder="${isSchool ? "Search (e.g. Ohm, moles, pH)" : isPhysio ? "Search (e.g. hip flexion, MMT, reflex)" : "Search (e.g. potassium, ALT, pH)"}" style="margin-bottom:16px">
+  const DATA = isSchool ? SCHOOL_REFS : isDental ? DENTAL_REFS : isPhysio ? PHYSIO_REFS : LABS;
+  const body = `<input class="input" id="labq" placeholder="${isSchool ? "Search (e.g. Ohm, moles, pH)" : isDental ? "Search (e.g. molar, FDI, Class II)" : isPhysio ? "Search (e.g. hip flexion, MMT, reflex)" : "Search (e.g. potassium, ALT, pH)"}" style="margin-bottom:16px">
     <div id="labs">${DATA.map(
       ([sec, rows]) => `<section data-sec style="margin-bottom:18px"><div class="eyebrow" style="margin-bottom:8px">${esc(sec)}</div>
       <table class="table">${rows.map(([n, v]) => `<tr data-row="${esc((n + " " + sec).toLowerCase())}"><td>${esc(n)}</td><td class="tabular" style="text-align:right;font-weight:600">${esc(v)}</td></tr>`).join("")}</table></section>`
     ).join("")}</div>
-    <p class="xs faint">${isSchool ? "Values as commonly used in Egyptian secondary-school books. Use the values your teacher gives in the exam." : isPhysio ? "Normal values (AAOS) vary slightly between textbooks. In exams, use the values your faculty teaches." : "Reference ranges vary slightly between labs. In exams, use the sheet your faculty provides."}</p>`;
+    <p class="xs faint">${isSchool ? "Values as commonly used in Egyptian secondary-school books. Use the values your teacher gives in the exam." : isDental ? "Ranges (ADA charts) vary slightly between textbooks. In exams, use the values your faculty teaches." : isPhysio ? "Normal values (AAOS) vary slightly between textbooks. In exams, use the values your faculty teaches." : "Reference ranges vary slightly between labs. In exams, use the sheet your faculty provides."}</p>`;
   modal({
-    title: isSchool ? "Formulas & constants" : isPhysio ? "Physio norms" : "Lab values",
+    title: isSchool ? "Formulas & constants" : isDental ? "Dental quick reference" : isPhysio ? "Physio norms" : "Lab values",
     body,
     wide: true,
     onMount(root) {

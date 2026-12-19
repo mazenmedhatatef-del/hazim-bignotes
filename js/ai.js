@@ -2,7 +2,7 @@
 // Key is stored only on this device (localStorage) and sent straight to Google.
 
 import { settings } from "./db.js";
-import { PROFILE, isPhysio, isSchool } from "./profile.js";
+import { PROFILE, isPhysio, isSchool, isDental } from "./profile.js";
 import { pageText, pageImage } from "./pdf.js";
 
 const API = "https://generativelanguage.googleapis.com/v1beta";
@@ -54,6 +54,22 @@ const PHYSIO_SYSTEM = MED_SYSTEM.replace(
 - End with the diagnosis or main impairment and 2–4 teaching points that connect back to the lecture content.`
   );
 
+// Dental version: same rules, dentistry focus and chair-side cases.
+const DENTAL_SYSTEM = MED_SYSTEM.replace(
+  /^You are an expert medical educator[^\n]*\n/,
+  "You are an expert dental educator writing exam material for an undergraduate dental (BDS) student (oral anatomy and dental morphology, oral histology, oral physiology, dental materials, operative dentistry, prosthodontics, oral pathology, periodontology, endodontics, oral surgery, pedodontics, orthodontics, and the general medical sciences dentists study).\n"
+)
+  .replace(
+    /- Favour high-yield facts:[^\n]*/,
+    "- Favour high-yield facts: tooth morphology and identification, eruption dates, FDI notation, histology of enamel/dentin/pulp/PDL, material properties, setting reactions and indications, cavity classification and design, instrument names and uses, classic oral lesions, causes, clinical features and treatment choices."
+  )
+  .replace(
+    /Clinical cases \(keep within preclinical depth[\s\S]*?(?=\n\nHigh-yield notes)/,
+    `Dental cases (kept at the student's level and linked to the lecture):
+- A realistic dental patient (age, sex, chief complaint in their words, brief dental and medical history) and optional findings in "vitals" (e.g. tooth number in FDI, pain character, percussion, pulp test, probing depth, mobility, radiographic finding), then 2–4 sequential steps. Each step reveals new information and asks one single-best-answer question (4–5 options with explanations): e.g. most likely diagnosis, which tooth or structure is involved, the next investigation, the material or technique of choice, a contraindication, the treatment plan.
+- End with the diagnosis and 2–4 teaching points that connect back to the lecture content.`
+  );
+
 // Secondary-school version (demo for teachers & centers): any subject, Arabic or English.
 const SCHOOL_SYSTEM = `You are an expert Egyptian secondary-school teacher writing exam practice for a Thanaweya Amma (Egyptian high-school) student. The lesson can be any subject: physics, chemistry, biology, mathematics, geology, languages, history, geography, philosophy, psychology.
 
@@ -88,7 +104,7 @@ High-yield notes (one revision sheet for the given pages):
 - "highYield": the 3–6 points most likely to come in the exam.
 - "mnemonics": only genuinely useful ones; otherwise an empty list.
 - "comparison": optional table when the lesson compares 2+ things (headers + rows); otherwise omit it.`;
-const SYSTEM = isSchool ? SCHOOL_SYSTEM : isPhysio ? PHYSIO_SYSTEM : MED_SYSTEM;
+const SYSTEM = isSchool ? SCHOOL_SYSTEM : isDental ? DENTAL_SYSTEM : isPhysio ? PHYSIO_SYSTEM : MED_SYSTEM;
 
 const optionSchema = {
   type: "OBJECT",
@@ -538,7 +554,7 @@ export async function listModels(apiKey) {
 export async function askLecture({ docName, context, history, question, lang = "en", signal }) {
   const { model } = settings.get();
   const src = context.map((p) => `=== PAGE ${p.page} ===\n${p.text}`).join("\n");
-  const sys = `You are a friendly, precise ${isSchool ? "school" : isPhysio ? "physiotherapy" : "medical"} tutor for a ${PROFILE.student} studying the lecture "${docName}".
+  const sys = `You are a friendly, precise ${isSchool ? "school" : isDental ? "dental" : isPhysio ? "physiotherapy" : "medical"} tutor for a ${PROFILE.student} studying the lecture "${docName}".
 Answer using the lecture pages below as your primary source and cite pages like (p.4). If the lecture doesn't cover something, say so briefly, then give a short, standard textbook answer marked "Beyond the lecture:".
 Be concise: short paragraphs or bullets, ~150 words unless asked for more. Explain mechanisms, not just facts. Offer a memory hook when useful.
 ${isSchool

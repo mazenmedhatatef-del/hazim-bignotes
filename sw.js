@@ -1,5 +1,5 @@
 // Offline support: app shell precached, CDN libs + fonts cached on first use.
-const VERSION = "bignotes-v1.9.0";
+const VERSION = "bignotes-v1.10.0";
 const SHELL = [
   "./",
   "./index.html",
@@ -36,6 +36,7 @@ const SHELL = [
   "./assets/apple-touch-icon.png",
   "./assets/rain.jpg",
   "./assets/rain-sm.jpg",
+  "./assets/tooth.svg",
   "./assets/fonts/fonts.json",
   "./assets/fonts/Surgena-SemiBold.ttf",
 ];
