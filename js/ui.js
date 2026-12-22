@@ -158,7 +158,7 @@ export function modal({ title, body, actions = [], wide = false, onMount }) {
     document.addEventListener("keydown", onKey);
     document.body.appendChild(back);
     onMount?.(back, close);
-    setTimeout(() => ($("input,select,textarea", back) || $("[data-act]", back))?.focus(), 50);
+    setTimeout(() => ($("input,select,textarea", back) || $("[data-act]", back))?.focus({ preventScroll: true }), 50); // a long modal must open at its top
   });
 }
 
