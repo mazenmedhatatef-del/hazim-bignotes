@@ -7,24 +7,23 @@ const SEEN = key("news.practical");
 export async function showNews() {
   if (!["hazim", "lara", "retaj"].includes(PROFILE.id) || localStorage.getItem(SEEN)) return;
   const v = await modal({
-    title: "جديد: Practical 🦴",
-    body: `<div class="stack" style="line-height:1.8">
-      <p>نزلت حاجة جديدة في BigNotes اسمها <b>Practical</b>.</p>
-      <p>بترفع الـ PDF بتاع العملي، وهو بياخد الصور اللي فيه (جمجمة، عضلات، أي حاجة) ويغطي الأسماء ويسألك عليها زي امتحان العملي. تقدر تختار من اختيارات أو تكتب الإجابة بنفسك.</p>
-      <div><b>تجربوها إزاي:</b>
+    title: "New: Practical 🦴",
+    body: `<div class="stack" style="line-height:1.65">
+      <p>There's something new in BigNotes called <b>Practical</b>.</p>
+      <p>Upload your practical PDF and it takes the pictures inside (a skull, muscles, anything), covers the labels, and quizzes you on them like the real practical exam. Pick from choices or write the answer yourself.</p>
+      <div><b>How to try it:</b>
         <ol style="margin:6px 0 0;padding-inline-start:24px;list-style:decimal">
-          <li>افتحوا الـ PDF من <bdi>Library</bdi></li>
-          <li>دوسوا <bdi>Generate</bdi> واختاروا <bdi>Practical</bdi> بس</li>
-          <li>حددوا الصفحات اللي فيها صور ودوسوا <bdi>Generate</bdi></li>
-          <li>لما يخلص دوسوا <bdi>Start practical</bdi></li>
+          <li>Open the PDF from <b>Library</b></li>
+          <li>Tap <b>Generate</b> and choose only <b>Practical</b></li>
+          <li>Select the pages that have pictures, then tap <b>Generate</b></li>
+          <li>When it's done, tap <b>Start practical</b></li>
         </ol></div>
-      <p>لسه جديدة وممكن تغلط، فراجعوا الإجابات من المحاضرة. لو لقيتوا الدايرة في مكان غلط أو اسم باين من غير تغطية، ابعتولي سكرين شوت.</p>
-      <p>جربوها وقولولي رأيكم: شغالة كويس ولا لأ، وإيه اللي ناقصها؟ 🙏</p></div>`,
+      <p>It's still new and can make mistakes, so check the answers against your lecture. If a circle is in the wrong place or a label isn't covered, send me a screenshot.</p>
+      <p>Try it and tell me what you think: does it work well, and what's missing? 🙏</p></div>`,
     actions: [
-      { label: "بعدين", kind: "ghost", value: () => null },
-      { label: "أجربها دلوقتي", kind: "primary", value: () => "try" },
+      { label: "Later", kind: "ghost", value: () => null },
+      { label: "Try it now", kind: "primary", value: () => "try" },
     ],
-    onMount: (root) => (root.querySelector(".modal").dir = "rtl"),
   });
   localStorage.setItem(SEEN, "1");
   if (v === "try") location.hash = "#/library";
