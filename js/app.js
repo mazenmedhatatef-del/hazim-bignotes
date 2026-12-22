@@ -228,7 +228,11 @@ import("./intro.js")
   .then((m) => m.runIntro())
   .catch(() => {})
   .then(() => import("./setup.js"))
-  .then((m) => !PROFILE.demo && m.needsSetup() && setTimeout(m.showSetup, 500))
+  .then((m) => {
+    if (PROFILE.demo) return;
+    if (m.needsSetup()) return void setTimeout(m.showSetup, 500);
+    return import("./news.js").then((n) => n.showNews()); // needs the AI key, so it waits for setup
+  })
   .catch(() => {});
 
 // Ask the browser to keep our data (important on iPad Safari)
