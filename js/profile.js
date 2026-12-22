@@ -1,5 +1,6 @@
 // Who this copy of BigNotes is for. Same code, different person:
 //   …/hazim-bignotes/  → Hazim (medicine)      …/lara/  → Lara (physiotherapy)
+//   …/retaj/  → Retaj (dental)                …/business/  → any business student
 // Each profile gets its own storage namespace, so data never mixes.
 
 const PROFILES = {
@@ -95,6 +96,31 @@ const PROFILES = {
       "Consistency is the best preventive dentistry.",
     ],
   },
+  business: {
+    id: "business",
+    ns: "bignotes-business",
+    name: "Boss", // no fixed owner: the setup link (&name=…) or Settings puts the real name in
+    title: "BigNotes — Business",
+    field: "business",
+    german: false,
+    student: "undergraduate business (commerce / BBA) student",
+    tagline: "Future CEO, <b>in training</b>.",
+    casesLabel: "Business cases",
+    chips: ["PDF → MCQs", "FSRS cards", "AI tutor", "Business cases"],
+    footer: '<b style="color:var(--primary)">Business</b> edition',
+    reference: "business",
+    theme: "executive",
+    themeOption: ["Executive", "Navy · gold", "linear-gradient(160deg,#16294a,#0a1322)", "#e0b65c"],
+    lines: [
+      "Small daily reviews compound. That's interest you want.",
+      "Invest an hour today, collect it in the exam.",
+      "Debits equal credits. Effort equals results.",
+      "Know the formula, then know what the number means.",
+      "Your best asset is what you remember.",
+      "Cut the opportunity cost: one lecture, no phone.",
+      "Every CEO started with chapter one.",
+    ],
+  },
   demo: {
     id: "demo",
     ns: "bignotes-demo",
@@ -141,6 +167,7 @@ export const key = (k) => `${PROFILE.ns}.${k}`;
 export const isPhysio = PROFILE.field === "physio";
 export const isSchool = PROFILE.field === "school";
 export const isDental = PROFILE.field === "dental";
+export const isBusiness = PROFILE.field === "business";
 
 // Demo: the center's name comes from the link (?center=El-Nour) and is remembered on this device.
 function readCenter() {

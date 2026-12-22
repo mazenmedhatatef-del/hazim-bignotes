@@ -1,6 +1,6 @@
 // Normal lab values (conventional units), USMLE-style reference sheet.
 import { modal, esc } from "./ui.js";
-import { isPhysio, isSchool, isDental } from "./profile.js";
+import { isPhysio, isSchool, isDental, isBusiness } from "./profile.js";
 
 // Physiotherapy quick reference (AAOS normal ROM, Oxford MMT, reflexes, Borg).
 export const PHYSIO_REFS = [
@@ -72,7 +72,53 @@ export const DENTAL_REFS = [
     ["One 1.8 mL cartridge of 2%", "36 mg lidocaine"],
   ]],
 ];
-export const refLabel = isSchool ? "Formulas" : isDental ? "Teeth" : isPhysio ? "Norms" : "Labs";
+// Business quick sheet: the formulas and frameworks used across a commerce / BBA degree.
+export const BUSINESS_REFS = [
+  ["Accounting basics", [
+    ["Accounting equation", "Assets = Liabilities + Equity"], ["Debit increases", "Assets · Expenses · Drawings"],
+    ["Credit increases", "Liabilities · Equity · Revenue"], ["Cost of goods sold", "Opening inventory + Purchases − Closing inventory"],
+    ["Gross profit", "Net sales − COGS"], ["Net profit", "Revenue − Expenses"],
+    ["Closing retained earnings", "Opening + Net profit − Dividends"], ["Straight-line depreciation", "(Cost − Residual value) / Useful life"],
+  ]],
+  ["Financial ratios", [
+    ["Current ratio", "Current assets / Current liabilities"], ["Quick ratio", "(Current assets − Inventory) / Current liabilities"],
+    ["Gross margin", "Gross profit / Net sales"], ["Net margin", "Net profit / Net sales"],
+    ["Return on assets (ROA)", "Net profit / Average total assets"], ["Return on equity (ROE)", "Net profit / Average equity"],
+    ["Debt to equity", "Total liabilities / Equity"], ["Interest cover", "EBIT / Interest expense"],
+    ["Inventory turnover", "COGS / Average inventory"], ["Receivables turnover", "Net credit sales / Average receivables"],
+  ]],
+  ["Cost & break-even", [
+    ["Total cost", "Fixed cost + Variable cost per unit × Units"], ["Contribution per unit", "Price − Variable cost per unit"],
+    ["Contribution margin ratio", "Contribution / Sales"], ["Break-even units", "Fixed costs / Contribution per unit"],
+    ["Break-even sales", "Fixed costs / Contribution margin ratio"], ["Units for a target profit", "(Fixed costs + Target profit) / Contribution per unit"],
+    ["Margin of safety", "Actual sales − Break-even sales"],
+  ]],
+  ["Finance", [
+    ["Future value", "FV = PV (1 + r)ⁿ"], ["Present value", "PV = FV / (1 + r)ⁿ"], ["Annuity (present value)", "PV = C × [1 − (1 + r)⁻ⁿ] / r"],
+    ["Perpetuity", "PV = C / r"], ["NPV", "Σ CFₜ / (1 + r)ᵗ − Initial investment"], ["NPV rule", "Accept if NPV > 0"],
+    ["IRR", "The rate that makes NPV = 0"], ["Payback (equal cash flows)", "Initial investment / Annual cash flow"],
+    ["CAPM", "E(R) = Rf + β (Rm − Rf)"], ["WACC", "(E/V) Re + (D/V) Rd (1 − Tax)"],
+  ]],
+  ["Economics", [
+    ["Price elasticity of demand", "% change in quantity / % change in price"], ["Elastic / inelastic", "|PED| > 1 / |PED| < 1"],
+    ["Equilibrium", "Quantity demanded = Quantity supplied"], ["Profit-maximising output", "Marginal revenue = Marginal cost"],
+    ["GDP (expenditure)", "C + I + G + (X − M)"], ["Inflation rate", "(CPI₂ − CPI₁) / CPI₁ × 100"], ["Real interest rate", "≈ Nominal rate − Inflation"],
+  ]],
+  ["Marketing & management", [
+    ["Marketing mix (4Ps)", "Product · Price · Place · Promotion"], ["Services add (7Ps)", "People · Process · Physical evidence"],
+    ["STP", "Segmentation → Targeting → Positioning"], ["SWOT", "Strengths · Weaknesses (internal) · Opportunities · Threats (external)"],
+    ["PESTEL", "Political · Economic · Social · Technological · Environmental · Legal"],
+    ["Porter's five forces", "Rivalry · New entrants · Substitutes · Buyer power · Supplier power"],
+    ["BCG matrix", "Stars · Cash cows · Question marks · Dogs"], ["Functions of management", "Planning · Organising · Leading · Controlling"],
+    ["SMART goals", "Specific · Measurable · Achievable · Relevant · Time-bound"],
+    ["Maslow (bottom to top)", "Physiological · Safety · Social · Esteem · Self-actualisation"],
+  ]],
+  ["Statistics", [
+    ["Mean", "Σx / n"], ["Sample variance", "s² = Σ(x − x̄)² / (n − 1)"], ["Coefficient of variation", "s / x̄ × 100"],
+    ["z-score", "z = (x − μ) / σ"], ["Normal distribution", "≈ 68% within 1σ · 95% within 2σ · 99.7% within 3σ"],
+  ]],
+];
+export const refLabel = isBusiness ? "Formulas" : isSchool ? "Formulas" : isDental ? "Teeth" : isPhysio ? "Norms" : "Labs";
 
 // Secondary-school quick sheet: constants and the laws students use most.
 export const SCHOOL_REFS = [
@@ -125,15 +171,15 @@ export const LABS = [
 ];
 
 export function openLabs() {
-  const DATA = isSchool ? SCHOOL_REFS : isDental ? DENTAL_REFS : isPhysio ? PHYSIO_REFS : LABS;
-  const body = `<input class="input" id="labq" placeholder="${isSchool ? "Search (e.g. Ohm, moles, pH)" : isDental ? "Search (e.g. molar, FDI, Class II)" : isPhysio ? "Search (e.g. hip flexion, MMT, reflex)" : "Search (e.g. potassium, ALT, pH)"}" style="margin-bottom:16px">
+  const DATA = isBusiness ? BUSINESS_REFS : isSchool ? SCHOOL_REFS : isDental ? DENTAL_REFS : isPhysio ? PHYSIO_REFS : LABS;
+  const body = `<input class="input" id="labq" placeholder="${isBusiness ? "Search (e.g. NPV, break-even, SWOT)" : isSchool ? "Search (e.g. Ohm, moles, pH)" : isDental ? "Search (e.g. molar, FDI, Class II)" : isPhysio ? "Search (e.g. hip flexion, MMT, reflex)" : "Search (e.g. potassium, ALT, pH)"}" style="margin-bottom:16px">
     <div id="labs">${DATA.map(
       ([sec, rows]) => `<section data-sec style="margin-bottom:18px"><div class="eyebrow" style="margin-bottom:8px">${esc(sec)}</div>
       <table class="table">${rows.map(([n, v]) => `<tr data-row="${esc((n + " " + sec).toLowerCase())}"><td>${esc(n)}</td><td class="tabular" style="text-align:right;font-weight:600">${esc(v)}</td></tr>`).join("")}</table></section>`
     ).join("")}</div>
-    <p class="xs faint">${isSchool ? "Values as commonly used in Egyptian secondary-school books. Use the values your teacher gives in the exam." : isDental ? "Ranges (ADA charts) vary slightly between textbooks. In exams, use the values your faculty teaches." : isPhysio ? "Normal values (AAOS) vary slightly between textbooks. In exams, use the values your faculty teaches." : "Reference ranges vary slightly between labs. In exams, use the sheet your faculty provides."}</p>`;
+    <p class="xs faint">${isBusiness ? "Formulas can be written slightly differently between textbooks. In exams, use the version your faculty teaches." : isSchool ? "Values as commonly used in Egyptian secondary-school books. Use the values your teacher gives in the exam." : isDental ? "Ranges (ADA charts) vary slightly between textbooks. In exams, use the values your faculty teaches." : isPhysio ? "Normal values (AAOS) vary slightly between textbooks. In exams, use the values your faculty teaches." : "Reference ranges vary slightly between labs. In exams, use the sheet your faculty provides."}</p>`;
   modal({
-    title: isSchool ? "Formulas & constants" : isDental ? "Dental quick reference" : isPhysio ? "Physio norms" : "Lab values",
+    title: isBusiness ? "Formulas & frameworks" : isSchool ? "Formulas & constants" : isDental ? "Dental quick reference" : isPhysio ? "Physio norms" : "Lab values",
     body,
     wide: true,
     onMount(root) {

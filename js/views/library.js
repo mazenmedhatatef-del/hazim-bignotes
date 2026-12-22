@@ -4,7 +4,7 @@ import { inspect } from "../pdf.js";
 import { subjectsMap } from "./common.js";
 import { go } from "../app.js";
 import { openBulk } from "./bulk.js";
-import { isPhysio, isSchool, isDental } from "../profile.js";
+import { isPhysio, isSchool, isDental, isBusiness } from "../profile.js";
 
 const PHYSIO_PRESETS = [
   ["Anatomy", "bone"],
@@ -54,7 +54,19 @@ const SCHOOL_PRESETS = [
   ["History", "calendar"],
   ["Geography", "folder"],
 ];
-const PRESETS = isSchool ? SCHOOL_PRESETS : isDental ? DENTAL_PRESETS : isPhysio ? PHYSIO_PRESETS : MED_PRESETS;
+const BUSINESS_PRESETS = [
+  ["Financial Accounting", "flask"],
+  ["Cost Accounting", "file"],
+  ["Finance", "pulse"],
+  ["Marketing", "target"],
+  ["Management", "case"],
+  ["Human Resources", "award"],
+  ["Microeconomics", "zap"],
+  ["Macroeconomics", "library"],
+  ["Business Statistics", "pulse"],
+  ["Business Law", "shield"],
+];
+const PRESETS = isBusiness ? BUSINESS_PRESETS : isSchool ? SCHOOL_PRESETS : isDental ? DENTAL_PRESETS : isPhysio ? PHYSIO_PRESETS : MED_PRESETS;
 
 export async function render(el) {
   const { list } = await subjectsMap();
@@ -128,7 +140,7 @@ async function subjectForm(existing) {
     title: existing ? "Edit subject" : "New subject",
     body: `<div class="stack">
       <div class="field"><label for="sname">Name</label>
-        <input class="input" id="sname" list="presetNames" value="${esc(s.name)}" placeholder="e.g. Physiology" autocomplete="off">
+        <input class="input" id="sname" list="presetNames" value="${esc(s.name)}" placeholder="e.g. ${isBusiness ? "Marketing" : "Physiology"}" autocomplete="off">
         <datalist id="presetNames">${PRESETS.map((p) => `<option value="${p[0]}">`).join("")}</datalist></div>
       <div class="field"><label for="sexam">Exam date <span class="faint">(optional)</span></label>
         <input class="input" id="sexam" type="date" value="${s.examDate ? String(s.examDate).slice(0, 10) : ""}"></div>

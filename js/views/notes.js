@@ -100,7 +100,7 @@ function sheet(n, k) {
       .join("")}
     ${
       n.comparison?.headers?.length && n.comparison?.rows?.length
-        ? `<div style="overflow-x:auto;margin-top:20px">${n.comparison.title ? `<div class="label" style="margin-bottom:8px">${esc(n.comparison.title)}</div>` : ""}
+        ? `<div style="overflow-x:auto;margin-top:20px">${n.comparison.title ? `<div dir="auto" class="label" style="margin-bottom:8px">${esc(n.comparison.title)}</div>` : ""}
       <table class="table"><thead><tr>${n.comparison.headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
       <tbody>${n.comparison.rows.map((r) => `<tr>${r.map((c, i) => `<td ${i === 0 ? 'style="font-weight:600"' : ""}>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
         : ""

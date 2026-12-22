@@ -7,10 +7,13 @@ import { PROFILE } from "../profile.js";
 import { go, session } from "../app.js";
 
 const DENSITY = {
-  light: { mcq: 0.6, card: 1, casePer: 12, label: "Light" },
-  standard: { mcq: 1.2, card: 2, casePer: 7, label: "Standard" },
-  deep: { mcq: 2, card: 3, casePer: 4, label: "Deep" },
+  light: { practical: 2, mcq: 0.6, card: 1, casePer: 12, label: "Light" },
+  standard: { practical: 4, mcq: 1.2, card: 2, casePer: 7, label: "Standard" },
+  deep: { practical: 6, mcq: 2, card: 3, casePer: 4, label: "Deep" },
 };
+
+// "Identify the marked structure" repeats on purpose, so the answer is part of the identity
+const figKey = (q) => `${q.page}|${q.stem}|${q.options[q.answerIndex].text}`.toLowerCase();
 
 export async function render(el, [id]) {
   const doc = await db.get("docs", id);
@@ -29,7 +32,7 @@ export async function render(el, [id]) {
     current: doc.lastPage || 1,
     from: doc.lastPage || 1,
     to: Math.min(doc.pages, (doc.lastPage || 1) + 4),
-    types: { notes: true, mcqs: true, flashcards: true, cases: true },
+    types: { notes: true, mcqs: true, flashcards: true, cases: true, practical: false },
     density: "standard",
     images: "auto",
     focus: "",
@@ -222,6 +225,7 @@ export async function render(el, [id]) {
       flashcards: state.types.flashcards ? Math.max(1, Math.round(n * d.card)) : 0,
       cases: state.types.cases ? Math.max(1, Math.round(n / d.casePer)) : 0,
       notes: state.types.notes ? Math.max(1, Math.ceil(n / 8)) : 0,
+      practical: state.types.practical ? n * d.practical : 0,
     };
   }
 
@@ -358,11 +362,12 @@ export async function render(el, [id]) {
       </div>
       <div class="stack-sm">
         <span class="label">Make</span>
-        <div class="type-toggle" style="grid-template-columns:repeat(4,1fr)">
+        <div class="type-toggle" style="grid-template-columns:repeat(auto-fit,minmax(88px,1fr))">
           <button data-type="notes" aria-pressed="${state.types.notes}">${icon("file", 22)}Notes</button>
           <button data-type="mcqs" aria-pressed="${state.types.mcqs}">${icon("questions", 22)}MCQs</button>
           <button data-type="flashcards" aria-pressed="${state.types.flashcards}">${icon("cards", 22)}Flashcards</button>
           <button data-type="cases" aria-pressed="${state.types.cases}">${icon("case", 22)}Cases</button>
+          <button data-type="practical" aria-pressed="${state.types.practical}">${icon("eye", 22)}Practical</button>
         </div>
       </div>
       <div class="stack-sm">
@@ -370,7 +375,8 @@ export async function render(el, [id]) {
         <div class="segmented" role="group" aria-label="Depth">${Object.entries(DENSITY)
           .map(([k, v]) => `<button data-den="${k}" aria-pressed="${state.density === k}">${v.label}</button>`)
           .join("")}</div>
-        <p class="xs faint tabular">≈ ${[est.mcqs && `${est.mcqs} MCQs`, est.flashcards && `${est.flashcards} cards`, est.cases && plural(est.cases, "case"), est.notes && plural(est.notes, "notes sheet")].filter(Boolean).join(" · ") || "nothing selected"}</p>
+        ${state.types.practical ? `<p class="xs faint">Practical: questions on the pictures in these pages, with the labels covered. Pick the pages that have pictures; it uses more quota.</p>` : ""}
+        <p class="xs faint tabular">≈ ${[est.mcqs && `${est.mcqs} MCQs`, est.flashcards && `${est.flashcards} cards`, est.cases && plural(est.cases, "case"), est.notes && plural(est.notes, "notes sheet"), est.practical && `up to ${est.practical} practical`].filter(Boolean).join(" · ") || "nothing selected"}</p>
       </div>
       <div class="row between">
         <div><div class="label">Read diagrams &amp; images</div><div class="xs faint">Sends page pictures too (slower, uses more quota)</div></div>
@@ -381,7 +387,7 @@ export async function render(el, [id]) {
         <input class="input" id="focus" value="${esc(state.focus)}" placeholder="e.g. mechanisms & side effects, skip history">
       </div>
       <div id="genbox">
-        <button class="btn primary lg block" id="gen" ${!hasKey || !(est.mcqs + est.flashcards + est.cases + est.notes) ? "disabled" : ""}>${icon("sparkles")} Generate</button>
+        <button class="btn primary lg block" id="gen" ${!hasKey || !(est.mcqs + est.flashcards + est.cases + est.notes + est.practical) ? "disabled" : ""}>${icon("sparkles")} Generate</button>
       </div>
       <div class="divider" style="margin:4px 0"></div>
       <div class="stack-sm">
@@ -450,20 +456,22 @@ export async function render(el, [id]) {
     state.running = true;
     const box = $("#genbox", el);
     const want = estimate();
-    const totals = { mcqs: 0, flashcards: 0, cases: 0, notes: 0 };
+    const totals = { mcqs: 0, flashcards: 0, cases: 0, notes: 0, practical: 0 };
+    const practicalIds = [];
     state.abort = new AbortController();
     const setStatus = (html, pctDone) => {
       box.innerHTML = `<div class="card flat" style="padding:16px">
         <div class="row" style="gap:10px">${icon("reset", 18, 'class="spin" style="color:var(--primary)"')}<div class="grow small" style="font-weight:600">${html}</div></div>
         <div class="bar" style="margin-top:12px"><i style="width:${pctDone}%"></i></div>
-        <div class="row between xs faint" style="margin-top:8px"><span class="tabular">${totals.mcqs} MCQs · ${totals.flashcards} cards · ${totals.cases} cases</span>
+        <div class="row between xs faint" style="margin-top:8px"><span class="tabular">${totals.mcqs} MCQs · ${totals.flashcards} cards · ${totals.cases} cases${want.practical ? ` · ${totals.practical} practical` : ""}</span>
         <button class="btn ghost sm" id="cancel">Stop</button></div></div>`;
       $("#cancel", box).onclick = () => state.abort.abort();
     };
     setStatus("Reading pages…", 3);
     const doneTypes = [];
     try {
-      const chunks = await buildChunks(pdf, state.from, state.to, { images: state.images });
+      const textTypes = want.mcqs + want.flashcards + want.cases + want.notes;
+      const chunks = textTypes ? await buildChunks(pdf, state.from, state.to, { images: state.images }) : [];
       const totalChars = chunks.reduce((a, c) => a + c.chars, 0) || 1;
       const genPages = new Set(doc.generatedPages || []);
       const existingStems = new Set((await db.by("questions", "docId", id)).map((q) => q.stem.trim().toLowerCase()));
@@ -516,6 +524,29 @@ export async function render(el, [id]) {
         doc.generatedPages = [...genPages].sort((a, b) => a - b);
         await db.put("docs", { ...doc, lastPage: state.current });
       }
+      if (want.practical) {
+        setStatus("Looking at the pictures…", 5);
+        const pics = await buildChunks(pdf, state.from, state.to, { images: "always", maxPages: 4 });
+        const seen = new Set((await db.by("questions", "docId", id)).filter((q) => q.fig).map(figKey));
+        for (let i = 0; i < pics.length; i++) {
+          const ch = pics[i];
+          const at = 5 + (i / pics.length) * 90;
+          setStatus(`Practical ${i + 1} of ${pics.length} · pages ${ch.pages[0]}–${ch.pages.at(-1)}`, at);
+          const out = await generateChunk(ch, { practical: ch.pages.length * DENSITY[state.density].practical }, {
+            focus: state.focus,
+            docName: doc.name,
+            signal: state.abort.signal,
+            onWait: (s) => setStatus(`Free-tier pause — continuing in ${s}s…`, at),
+          });
+          const fresh = out.practical
+            .filter((q) => !seen.has(figKey(q)) && seen.add(figKey(q)))
+            .map((q) => ({ docId: id, subjectId: doc.subjectId, createdAt: Date.now(), id: uid(), ...q, stats: { attempts: 0, correct: 0, lastWrong: false, lastAt: 0 }, flagged: false }));
+          if (fresh.length) await db.putMany("questions", fresh);
+          practicalIds.push(...fresh.map((q) => q.id));
+          totals.practical += fresh.length;
+        }
+        if (!totals.practical) toast("No new picture questions came out of these pages. Try pages with clear pictures.", "info", 6000);
+      }
       doneTypes.push("ok");
     } catch (e) {
       if (e.name === "AbortError") toast("Stopped. Everything generated so far is saved.");
@@ -523,20 +554,27 @@ export async function render(el, [id]) {
     }
     state.running = false;
     await renderPanel();
-    const sum = totals.mcqs + totals.flashcards + totals.cases + totals.notes;
+    const sum = totals.mcqs + totals.flashcards + totals.cases + totals.notes + totals.practical;
     if (sum) {
       const res = document.createElement("div");
       res.className = "card flat";
       res.style.cssText = "padding:16px;border-color:color-mix(in srgb,var(--success) 40%,transparent);background:var(--success-soft)";
       res.innerHTML = `<div class="row" style="gap:10px;align-items:flex-start">${icon("check", 20, 'style="color:var(--success);flex:none"')}
-        <div class="grow"><b>Done — ${[totals.mcqs && `${totals.mcqs} MCQs`, totals.flashcards && `${totals.flashcards} cards`, totals.cases && plural(totals.cases, "case"), totals.notes && plural(totals.notes, "notes sheet")].filter(Boolean).join(", ")}</b>
+        <div class="grow"><b>Done — ${[totals.mcqs && `${totals.mcqs} MCQs`, totals.flashcards && `${totals.flashcards} cards`, totals.cases && plural(totals.cases, "case"), totals.notes && plural(totals.notes, "notes sheet"), totals.practical && `${totals.practical} practical`].filter(Boolean).join(", ")}</b>
         <div class="row wrap" style="gap:8px;margin-top:10px">
           ${totals.notes ? `<a class="btn sm" href="#/notes/${id}">Read notes</a>` : ""}
+          ${totals.practical ? `<button class="btn sm primary" id="tryPics">Start practical</button>` : ""}
           ${totals.mcqs ? `<button class="btn sm primary" id="tryNow">Quiz them now</button>` : ""}
           ${totals.flashcards ? `<a class="btn sm" href="#/review/${doc.subjectId}">Review cards</a>` : ""}
           ${totals.cases ? `<a class="btn sm" href="#/cases/${id}">Open cases</a>` : ""}
         </div></div></div>`;
       $("#genbox", el).prepend(res);
+      const tp = $("#tryPics", el);
+      if (tp)
+        tp.onclick = () => {
+          session.quiz = { subjectId: doc.subjectId, docId: id, mode: "tutor", ids: practicalIds, count: 0 };
+          go("quiz");
+        };
       const t = $("#tryNow", el);
       if (t)
         t.onclick = () => {

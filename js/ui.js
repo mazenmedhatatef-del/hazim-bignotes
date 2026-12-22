@@ -1,5 +1,5 @@
 // Shared UI helpers: icons, escaping, toasts, modals, formatting, rings.
-import { PROFILE, key } from "./profile.js";
+import { PROFILE, key, isBusiness } from "./profile.js";
 
 const P = {
   home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
@@ -58,10 +58,20 @@ const P = {
   wifiOff: '<path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M2 2l20 20"/>',
 };
 
+// Business: a briefcase, calculator and rising chart instead of the stethoscope, flask and ECG
+if (isBusiness)
+  Object.assign(P, {
+    case: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+    flask: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+    pulse: '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+  });
+
 export function icon(name, size = 20, extra = "") {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${P[name] || ""}</svg>`;
 }
-export const GLYPHS = ["bone", "heart", "flask", "microscope", "pill", "bug", "shield", "dna", "library", "pulse"];
+export const GLYPHS = isBusiness
+  ? ["case", "pulse", "flask", "target", "award", "folder", "file", "shield", "zap", "lightbulb", "library"]
+  : ["bone", "heart", "flask", "microscope", "pill", "bug", "shield", "dna", "library", "pulse"];
 export const COLORS = ["#7da0ca", "#c1e8ff", "#3fe0cb", "#63b3ff", "#a99bff", "#ff7a9c", "#fbbf4a", "#4ade9a", "#ff9a5c", "#e879f9", "#94a3b8"];
 
 export const esc = (s) =>

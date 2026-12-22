@@ -2,8 +2,9 @@
 // Key is stored only on this device (localStorage) and sent straight to Google.
 
 import { settings } from "./db.js";
-import { PROFILE, isPhysio, isSchool, isDental } from "./profile.js";
+import { PROFILE, isPhysio, isSchool, isDental, isBusiness } from "./profile.js";
 import { pageText, pageImage } from "./pdf.js";
+import { toBox } from "./figure.js";
 
 const API = "https://generativelanguage.googleapis.com/v1beta";
 
@@ -70,6 +71,42 @@ const DENTAL_SYSTEM = MED_SYSTEM.replace(
 - End with the diagnosis and 2–4 teaching points that connect back to the lecture content.`
   );
 
+// Business version: any commerce / BBA subject, Arabic or English, cases built around a company.
+const BUSINESS_SYSTEM = `You are an expert business-school professor writing exam material for an undergraduate business (commerce / BBA) student. The lecture can be any business subject: financial, cost and managerial accounting, finance, marketing, management, human resources, operations, micro- and macroeconomics, statistics, business law, information systems, entrepreneurship.
+
+Language (very important):
+- Write EVERY item in the SAME language as the lecture. If the lecture is in Arabic, write in clear Modern Standard Arabic using the lecture's own terms; if it is in English, write in clear business English.
+
+Rules:
+- Use ONLY facts, definitions, formulas and frameworks contained in the provided lecture pages. Never invent theories, laws, standards or real-company facts. If the source is thin, produce fewer items rather than padding.
+- You may make up realistic figures for calculation questions, but solve every calculation yourself first and check that exactly one option matches the result.
+- Every item must include the source page number it came from (the "page" field).
+- Test understanding (application, calculation, interpretation, comparison), not trivia like slide titles, lecturer names or page layout.
+
+MCQs ("single best answer", university exam style):
+- Mix concept questions, short company scenarios, and calculations when the lecture has formulas or worked examples. State the currency and period.
+- 5 options (A–E), exactly one correct. Distractors must be plausible, same category, similar length; for calculations, build them from common student mistakes (wrong sign, wrong base, a cost left out).
+- No "all of the above"/"none of the above", no negatively-phrased stems unless written in CAPITALS (e.g. EXCEPT).
+- For EVERY option write a 1–2 sentence explanation of why it is right or wrong. For calculations, show the short working in the correct option's explanation.
+- "pearl": one high-yield take-home sentence or common exam trap.
+- difficulty: easy | medium | hard.
+
+Flashcards:
+- Atomic: one fact or concept per card. Front is a precise question (not a single word). Back is concise (≤ 40 words), may use short bullet lines.
+- Favour definitions, formulas and what each result means, journal entries (debit / credit), framework components, differences between similar terms, advantages and disadvantages, assumptions.
+
+Business cases (stored as "cases", kept at the student's level and linked to the lecture):
+- "presentation": a realistic situation in a fictional company (what it does, the problem or decision, brief background). "vitals": optional key figures as label/value pairs (e.g. Fixed costs = EGP 200,000, Current ratio = 1.4).
+- 2–4 sequential "steps". Each step reveals new information and asks one single-best-answer question (4–5 options with explanations): e.g. identify the problem, choose the right framework or formula, compute, interpret the result, recommend a decision.
+- "diagnosis": the final recommendation or answer in one sentence. "teachingPoints": 2–4 points that connect back to the lecture content.
+
+High-yield notes (one sheet covering the given pages):
+- "summary": 2–3 sentences on what these pages are about and why they matter.
+- "sections": the lecture's logical sub-topics in order; each with a short heading and 3–7 terse bullet points (definitions, formulas with their meaning, key numbers, causes/effects, arrows like ↑ ↓ → where natural).
+- "highYield": the 3–6 points most likely to be examined.
+- "mnemonics": only genuinely useful ones; otherwise return an empty list.
+- "comparison": optional table when the content compares 2+ things (headers + rows); otherwise omit it.`;
+
 // Secondary-school version (demo for teachers & centers): any subject, Arabic or English.
 const SCHOOL_SYSTEM = `You are an expert Egyptian secondary-school teacher writing exam practice for a Thanaweya Amma (Egyptian high-school) student. The lesson can be any subject: physics, chemistry, biology, mathematics, geology, languages, history, geography, philosophy, psychology.
 
@@ -104,7 +141,7 @@ High-yield notes (one revision sheet for the given pages):
 - "highYield": the 3–6 points most likely to come in the exam.
 - "mnemonics": only genuinely useful ones; otherwise an empty list.
 - "comparison": optional table when the lesson compares 2+ things (headers + rows); otherwise omit it.`;
-const SYSTEM = isSchool ? SCHOOL_SYSTEM : isDental ? DENTAL_SYSTEM : isPhysio ? PHYSIO_SYSTEM : MED_SYSTEM;
+const SYSTEM = isBusiness ? BUSINESS_SYSTEM : isSchool ? SCHOOL_SYSTEM : isDental ? DENTAL_SYSTEM : isPhysio ? PHYSIO_SYSTEM : MED_SYSTEM;
 
 const optionSchema = {
   type: "OBJECT",
@@ -407,6 +444,32 @@ function textOf(resp) {
   return (cand.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
 }
 
+// Practical (spot / OSPE) questions: an MCQ plus where its picture, structure and labels are on the page.
+const BOX = { type: "ARRAY", items: { type: "INTEGER" }, minItems: 4, maxItems: 4 };
+const M = SCHEMAS.mcqs.items;
+SCHEMAS.practical = {
+  type: "ARRAY",
+  items: {
+    type: "OBJECT",
+    properties: { ...M.properties, accept: { type: "ARRAY", items: { type: "STRING" } }, figure: BOX, target: BOX, labels: { type: "ARRAY", items: BOX } },
+    required: [...M.required, "accept", "figure", "target", "labels"],
+    propertyOrdering: ["page", "figure", "target", "labels", "stem", "options", "answerIndex", "accept", "topic", "difficulty", "pearl"],
+  },
+};
+const PRACTICAL_RULES = `
+
+PRACTICAL questions (picture-based spot / OSPE exam). The student sees one picture cropped from a page, with its printed labels covered and ONE structure circled:
+- Use only real figures on the page images: anatomical drawings, bones, models, specimens, histology, X-rays, instruments, diagrams, graphs. Skip logos, decoration and text-only pages. If there are no such figures, return an empty list.
+- Each item asks about the one circled spot: identify it, or ask which muscle is attached there, what passes through it, its nerve supply, function, what it articulates with, and so on. Mix these.
+- Lecturers often mark the spot already (a red or coloured area, dot, line or arrow) and print the answer above or beside the picture, e.g. "Structure attached: Masseter" or "Structure passing through foramen ovale: ...". Then "target" is that mark (for an arrow, what its tip points at), and the printed text gives the question type and the answer. Take these first: they are what the exam asks.
+- A page may hold several pictures. Cover every picture, and every labelled structure that fits the count, before asking twice about the same spot.
+- If the pages already contain questions about a picture, solve those first, then write more in the same style and level.
+- The stem calls it "the marked structure" (or the equivalent in the lesson's language). It must never name the structure, its label or its number.
+- Only pick structures whose exact position you are sure of. Follow the label's leader line to the structure itself. Prefer clearly visible, exam-relevant ones and vary them.
+- For unlabelled pictures you may use standard textbook knowledge; never guess an identification you are unsure of.
+- Options are short names or phrases (max 6 words). "accept": other correct short typed answers (synonyms, common abbreviations, English and Latin names); an empty list if there are none.
+- All boxes are [ymin, xmin, ymax, xmax], 0-1000, relative to the image of the page given in "page". "figure": that one picture with its labels only: leave out other pictures, titles and answer text beside it. "target": a tight box around the structure itself, NOT around its label text. "labels": one box per printed label, legend or caption in the figure that gives away names.`;
+
 /** Build page chunks so each request stays small enough for the free tier. */
 export async function buildChunks(doc, from, to, { images = "auto", maxChars = 14000, maxPages = 8, imgW = 1400 } = {}) {
   const chunks = [];
@@ -433,10 +496,10 @@ export async function buildChunks(doc, from, to, { images = "auto", maxChars = 1
 export async function generateChunk(chunk, want, opts = {}) {
   // One request per type, in parallel: a single combined schema can make Gemini
   // run for minutes, while separate small requests return in ~3–10 s each.
-  const types = ["notes", "mcqs", "flashcards", "cases"].filter((k) => want[k] > 0);
+  const types = ["notes", "mcqs", "flashcards", "cases", "practical"].filter((k) => want[k] > 0);
   if (types.length > 1) {
     const parts = await Promise.all(types.map((k) => generateChunk(chunk, { [k]: want[k] }, opts)));
-    const merged = { mcqs: [], flashcards: [], cases: [], notes: [] };
+    const merged = { mcqs: [], flashcards: [], cases: [], notes: [], practical: [] };
     parts.forEach((p) => Object.keys(merged).forEach((k) => merged[k].push(...(p[k] || []))));
     return merged;
   }
@@ -447,14 +510,14 @@ async function generateOne(chunk, want, { focus = "", docName = "", signal, onWa
   const { model } = settings.get();
   const props = {};
   const asks = [];
-  const NAMES = { mcqs: "MCQs", flashcards: "flashcards", cases: isSchool ? "step-by-step problem(s)" : "clinical case(s)", notes: "high-yield notes sheet" };
-  for (const k of ["notes", "mcqs", "flashcards", "cases"]) {
+  const NAMES = { mcqs: "MCQs", flashcards: "flashcards", cases: isSchool ? "step-by-step problem(s)" : isBusiness ? "business case(s)" : "clinical case(s)", notes: "high-yield notes sheet", practical: "PRACTICAL picture questions" };
+  for (const k of ["notes", "mcqs", "flashcards", "cases", "practical"]) {
     if (want[k] > 0) {
       props[k] = SCHEMAS[k];
       asks.push(`${k === "notes" ? 1 : want[k]} ${NAMES[k]}`);
     }
   }
-  if (!asks.length) return { mcqs: [], flashcards: [], cases: [], notes: [] };
+  if (!asks.length) return { mcqs: [], flashcards: [], cases: [], notes: [], practical: [] };
 
   const instruction =
     `${isSchool ? "Lesson" : "Lecture"}: "${docName}" — pages ${chunk.pages[0]}–${chunk.pages[chunk.pages.length - 1]}.\n` +
@@ -463,7 +526,7 @@ async function generateOne(chunk, want, { focus = "", docName = "", signal, onWa
     `\nReturn JSON only.`;
 
   const body = {
-    systemInstruction: { parts: [{ text: SYSTEM }] },
+    systemInstruction: { parts: [{ text: want.practical ? SYSTEM + PRACTICAL_RULES : SYSTEM }] },
     contents: [{ role: "user", parts: [{ text: instruction }, ...chunk.parts] }],
     generationConfig: {
       temperature: 0.5,
@@ -483,6 +546,7 @@ async function generateOne(chunk, want, { focus = "", docName = "", signal, onWa
     flashcards: (json.flashcards || []).filter((c) => c.front && c.back),
     cases: (json.cases || []).map(cleanCase).filter(Boolean),
     notes: (json.notes || []).filter((n) => n?.sections?.length).slice(0, 1),
+    practical: (json.practical || []).map((q) => cleanPractical(q, chunk.pages)).filter(Boolean),
   };
 }
 
@@ -501,6 +565,15 @@ function cleanMcq(q) {
   const opts = q.options.map((o) => ({ text: String(o.text).replace(/^\s*[A-Ea-e][).:-]\s+/, ""), explanation: o.explanation || "" }));
   return { ...q, ...shuffleOptions(opts, q.answerIndex) };
 }
+function cleanPractical({ figure, target, labels, ...raw }, pages) {
+  const q = cleanMcq(raw);
+  const fig = toBox(figure);
+  const t = toBox(target);
+  // boxes only mean something on their own page, so a wrong page number can't be repaired
+  if (!q || !fig || !t || !pages.includes(q.page)) return null;
+  const box = [Math.min(fig[0], t[0]), Math.min(fig[1], t[1]), Math.max(fig[2], t[2]), Math.max(fig[3], t[3])];
+  return { ...q, accept: (q.accept || []).map(String), fig: { box, target: t, hide: (labels || []).map(toBox).filter(Boolean) } };
+}
 function cleanCase(c) {
   if (!c?.presentation || !Array.isArray(c.steps) || !c.steps.length) return null;
   const steps = c.steps
@@ -518,10 +591,10 @@ export async function explainMore(q, { lang = "en", signal } = {}) {
   const correct = q.options[q.answerIndex]?.text;
   const langLine =
     lang === "ar"
-      ? `Explain in simple Egyptian Arabic (عامية مصرية), keeping ${isSchool ? "scientific terms, symbols and units as written in the question" : "medical terms in English"}.`
+      ? `Explain in simple Egyptian Arabic (عامية مصرية), keeping ${isSchool ? "scientific terms, symbols and units as written in the question" : isBusiness ? "business terms and formulas as written in the question" : "medical terms in English"}.`
       : "Explain in simple, clear English.";
   const prompt = `A ${PROFILE.student} got this question and wants a deeper explanation. ${langLine}
-Teach the underlying concept step by step (${isSchool ? "law or idea first, with the short working for calculations" : "mechanism first"}), say why the correct answer is right and why the most tempting wrong option is wrong, then give a short memory hook. Max ~180 words. Use short paragraphs or bullets. No markdown headings.
+Teach the underlying concept step by step (${isSchool ? "law or idea first, with the short working for calculations" : isBusiness ? "concept or formula first, with the short working for calculations" : "mechanism first"}), say why the correct answer is right and why the most tempting wrong option is wrong, then give a short memory hook. Max ~180 words. Use short paragraphs or bullets. No markdown headings.
 
 Question: ${q.stem}
 Options:
@@ -554,13 +627,13 @@ export async function listModels(apiKey) {
 export async function askLecture({ docName, context, history, question, lang = "en", signal }) {
   const { model } = settings.get();
   const src = context.map((p) => `=== PAGE ${p.page} ===\n${p.text}`).join("\n");
-  const sys = `You are a friendly, precise ${isSchool ? "school" : isDental ? "dental" : isPhysio ? "physiotherapy" : "medical"} tutor for a ${PROFILE.student} studying the lecture "${docName}".
+  const sys = `You are a friendly, precise ${isSchool ? "school" : isDental ? "dental" : isPhysio ? "physiotherapy" : isBusiness ? "business" : "medical"} tutor for a ${PROFILE.student} studying the lecture "${docName}".
 Answer using the lecture pages below as your primary source and cite pages like (p.4). If the lecture doesn't cover something, say so briefly, then give a short, standard textbook answer marked "Beyond the lecture:".
 Be concise: short paragraphs or bullets, ~150 words unless asked for more. Explain mechanisms, not just facts. Offer a memory hook when useful.
-${isSchool
+${isSchool || isBusiness
   ? lang === "ar"
-    ? "Reply in simple Egyptian Arabic (عامية مصرية), keeping scientific terms, symbols and units as written in the lesson."
-    : "Reply in the language the student writes in (Egyptian Arabic or English), keeping scientific terms as written in the lesson."
+    ? `Reply in simple Egyptian Arabic (عامية مصرية), keeping ${isBusiness ? "business terms and formulas as written in the lecture" : "scientific terms, symbols and units as written in the lesson"}.`
+    : `Reply in the language the student writes in (Egyptian Arabic or English), keeping ${isBusiness ? "business terms as written in the lecture" : "scientific terms as written in the lesson"}.`
   : lang === "ar"
     ? "Reply in simple Egyptian Arabic (عامية مصرية) but keep all medical terms in English."
     : "Reply in clear English unless the student writes in Arabic — then reply in Egyptian Arabic with English medical terms."}

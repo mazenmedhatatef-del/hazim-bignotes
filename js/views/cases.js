@@ -3,7 +3,11 @@ import { icon, esc, $, $$, emptyState, subjectBadge, confirmDialog, haptic, pct,
 import { subjectsMap, docsMap } from "./common.js";
 import { go } from "../app.js";
 import { openLabs, refLabel } from "../labs.js";
-import { PROFILE } from "../profile.js";
+import { PROFILE, isBusiness } from "../profile.js";
+
+const W = isBusiness
+  ? { intro: "Company situations built from your lectures. Work through them step by step.", what: "company scenarios", one: "Business case", badge: "Scenario", end: "Conclusion" }
+  : { intro: "Patients built from your lectures — work through them step by step.", what: "patient scenarios", one: "Clinical case", badge: "Patient", end: "Diagnosis" };
 
 const L = "ABCDEFGH";
 
@@ -17,12 +21,12 @@ export async function render(el, [docId = ""]) {
     el.innerHTML = `<div class="page">
       <header class="page-head">
         <div><div class="eyebrow">Practice</div><h1 class="h1" style="margin-top:6px">${esc(PROFILE.casesLabel)}</h1>
-        <p class="small faint" style="margin-top:6px">${docId && dmap[docId] ? `From ${esc(dmap[docId].name)} · <a href="#/cases" style="color:var(--primary)">show all</a>` : "Patients built from your lectures — work through them step by step."}</p></div>
+        <p class="small faint" style="margin-top:6px">${docId && dmap[docId] ? `From ${esc(dmap[docId].name)} · <a href="#/cases" style="color:var(--primary)">show all</a>` : W.intro}</p></div>
         ${all.length ? `<div class="actions"><select class="select" id="sf" style="width:auto"><option value="">All subjects</option>${subjects.map((s) => `<option value="${s.id}" ${s.id === subj ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></div>` : ""}
       </header>
       ${
         !list.length
-          ? `<div class="card">${emptyState("case", "No cases yet", "When you generate from a lecture, keep <b>Cases</b> switched on to get patient scenarios tied to that content.", `<a class="btn primary" href="#/library">${icon("library")} Go to Library</a>`)}</div>`
+          ? `<div class="card">${emptyState("case", "No cases yet", `When you generate from a lecture, keep <b>Cases</b> switched on to get ${W.what} tied to that content.`, `<a class="btn primary" href="#/library">${icon("library")} Go to Library</a>`)}</div>`
           : `<div class="grid grid-auto">${list
               .map(
                 (c, n) => `<div class="card interactive subject-card" data-open="${c.id}" role="button" tabindex="0" style="--c:${smap[c.subjectId]?.color || "var(--primary)"}">
@@ -61,13 +65,13 @@ export async function renderCase(el, [id]) {
     el.innerHTML = `<div class="page"><div class="quiz">
       <div class="quiz-top">
         <a class="icon-btn" href="#/cases" aria-label="Close case">${icon("x")}</a>
-        <div class="grow"><div class="row between xs faint" style="margin-bottom:6px"><span>Clinical case</span><span class="tabular">Step ${Math.min(step + 1, c.steps.length)} of ${c.steps.length}</span></div>
+        <div class="grow"><div class="row between xs faint" style="margin-bottom:6px"><span>${W.one}</span><span class="tabular">Step ${Math.min(step + 1, c.steps.length)} of ${c.steps.length}</span></div>
         <div class="bar"><i style="width:${(answers.length / c.steps.length) * 100}%;background:var(--violet)"></i></div></div>
         <button class="btn ghost sm" id="labs" aria-label="${refLabel}">${icon("flask", 16)}<span class="hide-sm">${refLabel}</span></button>
       </div>
 
       <div class="card card-hero pad-lg">
-        <div class="row wrap" style="gap:6px;margin-bottom:14px">${subjectBadge(smap[c.subjectId])}<span class="badge violet">${icon("case", 12)} Patient</span></div>
+        <div class="row wrap" style="gap:6px;margin-bottom:14px">${subjectBadge(smap[c.subjectId])}<span class="badge violet">${icon("case", 12)} ${W.badge}</span></div>
         <p class="qstem">${esc(c.presentation)}</p>
         ${c.vitals?.length ? `<div class="vitals" style="margin-top:18px">${c.vitals.map((v) => `<div class="vital"><span class="xs faint">${esc(v.label)}</span><b>${esc(v.value)}</b></div>`).join("")}</div>` : ""}
       </div>
@@ -79,8 +83,8 @@ export async function renderCase(el, [id]) {
             const answered = a !== undefined;
             return `<div class="case-step ${answered ? "done" : ""}">
             <div class="card">
-              ${s.reveal ? `<div class="small" style="padding:12px 14px;border-radius:12px;background:var(--surface-2);margin-bottom:14px;white-space:pre-wrap">${icon("eye", 14, 'style="display:inline;vertical-align:-2px;color:var(--violet)"')} ${esc(s.reveal)}</div>` : ""}
-              <div style="font-weight:600;font-size:1.05rem;line-height:1.55">${esc(s.prompt)}</div>
+              ${s.reveal ? `<div dir="auto" class="small" style="padding:12px 14px;border-radius:12px;background:var(--surface-2);margin-bottom:14px;white-space:pre-wrap">${icon("eye", 14, 'style="display:inline;vertical-align:-2px;color:var(--violet)"')} ${esc(s.reveal)}</div>` : ""}
+              <div dir="auto" style="font-weight:600;font-size:1.05rem;line-height:1.55">${esc(s.prompt)}</div>
               <div class="options" style="margin-top:14px">${s.options
                 .map((o, j) => {
                   let cls = "";
@@ -105,7 +109,7 @@ export async function renderCase(el, [id]) {
           <div class="row" style="gap:24px;flex-wrap:wrap">
             <div style="position:relative">${ring(correct / c.steps.length, { size: 110, stroke: 10, color: "var(--violet)" })}
               <div style="position:absolute;inset:0;display:grid;place-items:center" class="stat-value">${correct}/${c.steps.length}</div></div>
-            <div class="grow stack-sm"><div class="eyebrow">Diagnosis</div><h2 class="h1" style="font-size:2rem">${esc(c.diagnosis)}</h2>
+            <div class="grow stack-sm"><div class="eyebrow">${W.end}</div><h2 class="h1" style="font-size:2rem">${esc(c.diagnosis)}</h2>
             <div class="xs faint">${esc(c.title)} · ${esc(dmap[c.docId]?.name || "")} p.${c.page}</div></div>
           </div>
           <div class="divider"></div>

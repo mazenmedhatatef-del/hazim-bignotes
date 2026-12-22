@@ -2,15 +2,18 @@ import { db, settings, logActivity } from "../db.js";
 import { icon, esc, toast, $, $$, plural, pct, ring, rich, confirmDialog, emptyState, subjectBadge, haptic, fmtDuration, confetti, banner, german } from "../ui.js";
 import { explainMore } from "../ai.js";
 import { openLabs, refLabel } from "../labs.js";
-import { subjectsMap, docsMap, shuffle } from "./common.js";
+import { subjectsMap, docsMap, shuffle, figureViewer } from "./common.js";
+import { gradeTyped } from "../figure.js";
 import { go, session } from "../app.js";
 
 const L = "ABCDEFGH";
+const FIG = `<div class="fig shimmer"></div>`;
 const FILTERS = [
   ["smart", "Smart mix"],
   ["unseen", "Unseen"],
   ["wrong", "Incorrect"],
   ["flagged", "Flagged"],
+  ["practical", "Practical"],
   ["all", "All"],
 ];
 
@@ -28,6 +31,9 @@ function pick(questions, cfg) {
       break;
     case "wrong":
       pool = pool.filter((q) => q.stats?.lastWrong);
+      break;
+    case "practical":
+      pool = pool.filter((q) => q.fig);
       break;
     case "flagged":
       pool = pool.filter((q) => q.flagged);
@@ -55,6 +61,7 @@ export async function render(el, [subjectId = "", docId = ""]) {
   const cfg = { subjectId, docId, filter: "smart", count: 20, mode: "tutor", ...(session.qbankCfg || {}), ...(subjectId ? { subjectId, docId } : {}) };
   let search = "";
   let showN = 30;
+  const pics = figureViewer();
 
   function draw() {
     const scoped = questions.filter((q) => (!cfg.subjectId || q.subjectId === cfg.subjectId) && (!cfg.docId || q.docId === cfg.docId));
@@ -85,7 +92,7 @@ export async function render(el, [subjectId = "", docId = ""]) {
             .join("")}</select></div>
         </div>
         <div class="stack-sm" style="margin-top:20px"><span class="label">Questions</span>
-          <div class="chips">${FILTERS.map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${cfg.filter === k}">${l} <span class="badge">${cnt(k)}</span></button>`).join("")}</div></div>
+          <div class="chips">${FILTERS.filter(([k]) => k !== "practical" || cfg.filter === k || scoped.some((q) => q.fig)).map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${cfg.filter === k}">${l} <span class="badge">${cnt(k)}</span></button>`).join("")}</div></div>
         <div class="row wrap" style="margin-top:20px;gap:20px;align-items:flex-end">
           <div class="stack-sm"><span class="label">How many</span><div class="segmented">${[10, 20, 40, 0]
             .map((n) => `<button data-n="${n}" aria-pressed="${cfg.count === n}">${n || "Max"}</button>`)
@@ -161,9 +168,11 @@ export async function render(el, [subjectId = "", docId = ""]) {
       }
       const det = row.querySelector(".qdet");
       det.hidden = !det.hidden;
+      if (q.fig && !det.hidden) pics.show(det.querySelector(".fig"), q, true);
     });
   }
   draw();
+  return pics.close;
 }
 
 function qRow(q, s, d) {
@@ -171,7 +180,7 @@ function qRow(q, s, d) {
   return `<div class="card flat" data-qid="${q.id}" style="padding:16px;cursor:pointer">
     <div class="row" style="align-items:flex-start;gap:12px">
       <div class="grow">
-        <div class="row wrap" style="gap:6px;margin-bottom:8px">${subjectBadge(s)}<span class="badge">${esc(q.topic || "General")}</span>
+        <div class="row wrap" style="gap:6px;margin-bottom:8px">${subjectBadge(s)}<span class="badge">${esc(q.topic || "General")}</span>${q.fig ? `<span class="badge">Practical</span>` : ""}
           <span class="badge ${q.difficulty === "hard" ? "red" : q.difficulty === "easy" ? "green" : "amber"}">${q.difficulty || "medium"}</span>
           ${a ? `<span class="badge ${q.stats.lastWrong ? "red" : "green"}">${q.stats.correct}/${a}</span>` : `<span class="badge">new</span>`}</div>
         <div class="small" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(q.stem)}</div>
@@ -180,6 +189,7 @@ function qRow(q, s, d) {
       <button class="icon-btn" data-del aria-label="Delete question">${icon("trash", 18)}</button>
     </div>
     <div class="qdet" hidden style="margin-top:12px">
+      ${q.fig ? FIG : ""}
       <div class="small" style="white-space:pre-wrap;margin-bottom:10px">${esc(q.stem)}</div>
       ${q.options.map((o, i) => `<div class="small" style="padding:6px 0;${i === q.answerIndex ? "color:var(--success);font-weight:650" : "color:var(--text-2)"}">${L[i]}. ${esc(o.text)}</div>`).join("")}
       ${q.pearl ? `<div class="explain" style="margin-top:10px;padding:12px"><span class="small">${icon("lightbulb", 14, 'style="display:inline;vertical-align:-2px;color:var(--warning)"')} ${esc(q.pearl)}</span></div>` : ""}
@@ -211,6 +221,10 @@ export async function renderQuiz(el) {
   let timer;
   let finished = false;
   let run = 0; // correct answers in a row
+  const pics = figureViewer();
+  const typed = new Array(qs.length).fill(""); // practical: what was written (a wrong one scores as -1)
+  const typing = []; // per question, so going back in an exam can't show a typed answer as a picked option
+  let preferTyping = !!cfg.typing;
 
   function tick() {
     const left = limit - Math.floor((Date.now() - startedAt) / 1000);
@@ -233,6 +247,7 @@ export async function renderQuiz(el) {
     const a = answers[i];
     const show = !exam && revealed[i];
     const s = smap[q.subjectId];
+    const write = !!q.fig && (typing[i] ??= preferTyping);
     el.innerHTML = `<div class="page"><div class="quiz">
       <div class="quiz-top">
         <button class="icon-btn" id="quit" aria-label="End quiz">${icon("x")}</button>
@@ -246,8 +261,20 @@ export async function renderQuiz(el) {
       </div>
       <div class="row wrap" style="gap:6px;margin-bottom:16px">${subjectBadge(s)}<span class="badge">${esc(q.topic || "General")}</span>
         <span class="badge ${q.difficulty === "hard" ? "red" : q.difficulty === "easy" ? "green" : "amber"}">${q.difficulty || "medium"}</span></div>
+      ${q.fig ? FIG : ""}
       <div class="qstem">${esc(q.stem)}</div>
-      <div class="options" role="radiogroup" aria-label="Answer options">
+      ${
+        q.fig && !show
+          ? `<div class="segmented" role="group" aria-label="How to answer" style="margin-top:16px;width:fit-content">
+          <button data-w="" aria-pressed="${!write}">Choices</button><button data-w="1" aria-pressed="${write}">Write it</button></div>`
+          : ""
+      }
+      ${
+        write && !show
+          ? `<form class="row" id="writeForm" style="margin-top:20px;gap:10px">
+          <input class="input grow" id="writeIn" aria-label="Your answer" placeholder="Type your answer" value="${esc(typed[i])}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          ${exam ? "" : `<button class="btn primary" type="submit">Check</button>`}</form>`
+          : `<div class="options" role="radiogroup" aria-label="Answer options">
         ${q.options
           .map((o, k) => {
             let cls = "";
@@ -263,12 +290,19 @@ export async function renderQuiz(el) {
               ${show ? "" : `<button class="strike-btn" data-x="${k}" aria-pressed="${x}" aria-label="${x ? "Restore" : "Cross out"} option ${L[k]}">${icon(x ? "reset" : "x", 16)}</button>`}</div>`;
           })
           .join("")}
-      </div>
+      </div>`
+      }
       ${
         show
           ? `<div class="explain">
           <div class="row between"><b class="small">${a === q.answerIndex ? `<span style="color:var(--success)">${icon("check", 16, 'style="display:inline;vertical-align:-3px"')} Correct</span>` : `<span style="color:var(--danger)">${icon("x", 16, 'style="display:inline;vertical-align:-3px"')} Correct answer: ${L[q.answerIndex]}</span>`}</b>
           <span class="xs faint">${esc(dmap[q.docId]?.name || "")} · p.${q.page}</span></div>
+          ${
+            write
+              ? `<div class="row wrap small" style="gap:10px;margin-top:10px"><span>You wrote: <b dir="auto">${esc(typed[i])}</b></span>
+            ${a === q.answerIndex ? "" : `<button class="btn sm" id="override">My answer means the same</button>`}</div>`
+              : ""
+          }
           <details style="margin-top:12px"><summary class="small" style="cursor:pointer;color:var(--text-2);font-weight:600">Why the other options are wrong</summary>
             <div class="stack-sm" style="margin-top:10px">${q.options
               .map((o, k) => (k === q.answerIndex || k === a ? "" : `<div class="small"><b>${L[k]}.</b> <span class="muted">${esc(o.explanation)}</span></div>`))
@@ -277,6 +311,7 @@ export async function renderQuiz(el) {
           <div class="row wrap" style="margin-top:14px;gap:8px">
             <button class="btn sm" id="more" data-lang="en">${icon("sparkles", 14)} Explain more</button>
             <button class="btn sm" id="moreAr" data-lang="ar">${icon("sparkles", 14)} اشرحلي بالعربي</button>
+            ${q.fig ? `<button class="btn ghost sm" id="badFig">${icon("trash", 14)} Wrong mark? Delete</button>` : ""}
           </div>
           <div id="moreOut" class="small" style="margin-top:10px;line-height:1.65"></div>
         </div>`
@@ -297,11 +332,58 @@ export async function renderQuiz(el) {
               : `<button class="btn primary" id="next">Next ${icon("right", 16)}</button>`
             : show
               ? `<button class="btn primary lg" id="next">${i === qs.length - 1 ? "See results" : "Next"} ${icon("right", 16)}</button>`
-              : `<span class="xs faint">Tap an answer · ✕ crosses out · keys <kbd>1</kbd>–<kbd>5</kbd></span>`
+              : write
+                ? ""
+                : `<span class="xs faint">Tap an answer · ✕ crosses out · keys <kbd>1</kbd>–<kbd>5</kbd></span>`
         }
       </div>
     </div></div>`;
     if (exam) tick();
+    if (q.fig) pics.show($(".fig", el), q, show);
+    $$("[data-w]", el).forEach(
+      (b) =>
+        (b.onclick = () => {
+          if (typing[i] === !!b.dataset.w) return;
+          typing[i] = preferTyping = !!b.dataset.w;
+          answers[i] = null;
+          typed[i] = "";
+          draw();
+        })
+    );
+    const wf = $("#writeForm", el);
+    if (wf) {
+      const inp = $("#writeIn", el);
+      const grade = () => (gradeTyped(q, typed[i]) ? q.answerIndex : -1);
+      inp.focus({ preventScroll: true });
+      inp.oninput = () => {
+        typed[i] = inp.value;
+        if (exam) answers[i] = typed[i].trim() ? grade() : null;
+      };
+      wf.onsubmit = (e) => {
+        e.preventDefault();
+        if (!typed[i].trim()) return;
+        if (!exam) choose(grade());
+        else if (i < qs.length - 1) next();
+      };
+    }
+    const ov = $("#override", el);
+    if (ov)
+      ov.onclick = async () => {
+        answers[i] = q.answerIndex;
+        q.accept = [...(q.accept || []), typed[i].trim()]; // accepted from now on
+        q.stats.correct++;
+        q.stats.lastWrong = false;
+        draw();
+        await db.put("questions", q);
+        await logActivity({ type: "mcq", subjectId: q.subjectId, count: 0, correct: 1 });
+      };
+    const bf = $("#badFig", el);
+    if (bf)
+      bf.onclick = async () => {
+        if (!(await confirmDialog("Delete this question?", "It will be removed from the bank."))) return;
+        await db.del("questions", q.id);
+        next();
+      };
 
     $$("[data-o]", el).forEach((b) => {
       b.onclick = () => (b.classList.contains("struck") ? toggleStrike(+b.dataset.o) : choose(+b.dataset.o));
@@ -401,9 +483,10 @@ export async function renderQuiz(el) {
     if (finished) return;
     finished = true;
     clearInterval(timer);
+    cfg.typing = preferTyping; // Retry keeps the same way of answering
     track();
     if (exam) for (let k = 0; k < qs.length; k++) if (answers[k] !== null) await record(qs[k], answers[k] === qs[k].answerIndex, timeSpent[k]);
-    const done = qs.map((q, k) => ({ q, a: answers[k] })).filter((x, k) => (exam ? true : revealed[k]));
+    const done = qs.map((q, k) => ({ q, a: answers[k], t: typed[k] })).filter((x, k) => (exam ? true : revealed[k]));
     results(done);
   }
 
@@ -459,8 +542,8 @@ export async function renderQuiz(el) {
         wrong.length
           ? `<section class="section"><h2 class="h2" style="margin-bottom:12px">Review mistakes</h2><div class="stack">${wrong
               .map(
-                ({ q, a }) => `<div class="card"><div class="small" style="white-space:pre-wrap;margin-bottom:12px">${esc(q.stem)}</div>
-                ${a !== null ? `<div class="small" style="color:var(--danger);margin-bottom:4px">${icon("x", 14, 'style="display:inline;vertical-align:-2px"')} You: ${L[a]}. ${esc(q.options[a].text)}</div>` : `<div class="small faint">Not answered</div>`}
+                ({ q, a, t }) => `<div class="card">${q.fig ? FIG : ""}<div class="small" style="white-space:pre-wrap;margin-bottom:12px">${esc(q.stem)}</div>
+                ${a !== null ? `<div class="small" style="color:var(--danger);margin-bottom:4px">${icon("x", 14, 'style="display:inline;vertical-align:-2px"')} You: ${a < 0 ? esc(t) : `${L[a]}. ${esc(q.options[a].text)}`}</div>` : `<div class="small faint">Not answered</div>`}
                 <div class="small" style="color:var(--success);font-weight:600">${icon("check", 14, 'style="display:inline;vertical-align:-2px"')} ${L[q.answerIndex]}. ${esc(q.options[q.answerIndex].text)}</div>
                 <p class="small muted" style="margin-top:8px">${esc(q.options[q.answerIndex].explanation)}</p>
                 ${q.pearl ? `<div class="pearl explain" style="padding:10px 12px;margin-top:10px;background:var(--warning-soft);border-left:3px solid var(--warning)"><span class="small">${esc(q.pearl)}</span></div>` : ""}</div>`
@@ -469,6 +552,11 @@ export async function renderQuiz(el) {
           : ""
       }
     </div></div>`;
+    // one after the other: a page-sized canvas each is heavy for an iPad all at once
+    (async () => {
+      const figs = $$(".fig", el);
+      for (const [k, { q }] of wrong.filter((x) => x.q.fig).entries()) await pics.show(figs[k], q, true);
+    })();
     const r = $("#retry", el);
     if (r)
       r.onclick = () => {
@@ -480,7 +568,7 @@ export async function renderQuiz(el) {
   const onKey = (e) => {
     if (finished || e.target.matches("input,textarea,select")) return;
     const n = "12345".indexOf(e.key) >= 0 ? +e.key - 1 : "abcde".indexOf(e.key.toLowerCase());
-    if (n >= 0 && n < qs[i].options.length) choose(n);
+    if (n >= 0 && n < qs[i].options.length) typing[i] || choose(n);
     else if (e.key === "Enter" || e.key === "ArrowRight") {
       if (exam || revealed[i]) next();
     } else if (e.key === "ArrowLeft" && exam && i > 0) {
@@ -493,6 +581,7 @@ export async function renderQuiz(el) {
   draw();
   return () => {
     clearInterval(timer);
+    pics.close();
     document.removeEventListener("keydown", onKey);
   };
 }

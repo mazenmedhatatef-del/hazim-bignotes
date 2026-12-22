@@ -71,6 +71,14 @@ function rtl(root) {
   }
 }
 
+/** Arabic lists and tables run right-to-left, with the wording left alone (business version). */
+export function startAutoDirection() {
+  rtl(document.body);
+  new MutationObserver((list) => {
+    for (const m of list) m.addedNodes.forEach((n) => rtl(n.nodeType === 1 ? n : n.parentElement || document.body));
+  }).observe(document.body, { childList: true, subtree: true });
+}
+
 export function startSchoolWording() {
   walk(document.body);
   rtl(document.body);

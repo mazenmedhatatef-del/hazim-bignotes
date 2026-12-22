@@ -1,5 +1,5 @@
 import { db, settings, dayKey } from "../db.js";
-import { PROFILE, CENTER } from "../profile.js";
+import { PROFILE, CENTER, isBusiness } from "../profile.js";
 import { icon, esc, ring, pct, daysUntil, fmtDuration, plural, greetingText, dailyLine, confetti, banner, german, $ } from "../ui.js";
 import { setTheme } from "../app.js";
 import { isDue, State, isMature } from "../fsrs.js";
@@ -96,7 +96,7 @@ export async function render(el) {
     <header class="page-head">
       <div>
         <div class="eyebrow">${esc(dateStr)}</div>
-        <h1 class="display" style="margin-top:6px">${greetingText()}, <em>${esc(st.name || "Doctor")}</em></h1>
+        <h1 class="display" style="margin-top:6px">${greetingText()}, <em>${esc(st.name || (isBusiness ? "Boss" : "Doctor"))}</em></h1>
         <p class="daily-line">${esc(dailyLine())}</p>
       </div>
       <div class="actions">

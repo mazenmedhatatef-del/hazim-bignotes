@@ -25,10 +25,11 @@
     <script>
       try {
         const segs = location.pathname.toLowerCase().split("/");
-        const who = new URLSearchParams(location.search).get("for") || (segs.includes("lara") ? "lara" : segs.includes("retaj") ? "retaj" : segs.includes("bignotes-demo") || segs.includes("demo") ? "demo" : "");
+        const who = new URLSearchParams(location.search).get("for") || (segs.includes("lara") ? "lara" : segs.includes("retaj") ? "retaj" : segs.includes("business") ? "business" : segs.includes("bignotes-demo") || segs.includes("demo") ? "demo" : "");
+        if (who === "business") document.querySelector("link[rel=manifest]").href = "business.webmanifest";
         const s = JSON.parse(localStorage.getItem((who ? "bignotes-" + who : "bignotes") + ".settings") || "{}");
         const legacy = { dark: "ocean", light: "ocean-light" };
-        const pref = legacy[s.theme] || s.theme || ({ lara: "rain", retaj: "smile" }[who] || "auto");
+        const pref = legacy[s.theme] || s.theme || ({ lara: "rain", retaj: "smile", business: "executive" }[who] || "auto");
         document.documentElement.dataset.theme = pref === "auto" ? (matchMedia("(prefers-color-scheme: light)").matches ? "ocean-light" : "scrubs") : pref;
       } catch {}
     </script>

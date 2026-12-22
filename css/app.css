@@ -1368,6 +1368,21 @@ p {
 }
 
 /* ---------- Quiz ---------- */
+.fig {
+  min-height: 120px;
+  margin-bottom: var(--s-5);
+  border-radius: var(--r-md);
+  text-align: center;
+}
+.fig:has(canvas) {
+  animation: none;
+  background: none;
+}
+.fig canvas {
+  max-width: 100%;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-strong);
+}
 .quiz {
   max-width: 860px;
   margin: 0 auto;
@@ -3878,6 +3893,41 @@ kbd {
 }
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="smile"] .card-hero::after { animation: none; }
+}
+
+/* ============================================================
+   EXECUTIVE: the business version. Boardroom navy, brushed gold.
+   ============================================================ */
+:root[data-theme="executive"] {
+  --bg: #0b1526;
+  --bg-elev: #0e1a2e;
+  --surface: #12203a;
+  --surface-2: #182947;
+  --surface-3: #213556;
+  --border: #20324f;
+  --border-strong: #3a4f72;
+  --text: #f4f1e8;
+  --text-2: #c0c8d6;
+  --text-3: #93a0b5;
+  --primary: #e0b65c;
+  --primary-strong: #c99a3a;
+  --on-primary: #1c1405;
+  --primary-soft: rgba(224, 182, 92, 0.13);
+  --primary-ring: rgba(224, 182, 92, 0.45);
+  --shadow-glow: 0 0 0 1px rgba(224, 182, 92, 0.25), 0 10px 40px -10px rgba(224, 182, 92, 0.3);
+  --brand-grad: linear-gradient(160deg, #f3dca3, #c99a3a);
+  --brand-ink: #1c1405;
+  --glow-a: rgba(224, 182, 92, 0.1);
+  --glow-b: rgba(99, 179, 255, 0.07);
+}
+/* a quiet bar chart along the bottom of the hero card */
+:root[data-theme="executive"] .card-hero {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 90'><g fill='%23e0b65c' fill-opacity='.1'><path d='M0 66h24v24H0zM39 54h24v36H39zM78 60h24v30H78zM117 38h24v52h-24zM156 24h24v66h-24zM195 4h24v86h-24z'/></g></svg>") right 24px bottom / 220px no-repeat,
+    var(--surface);
+}
+:root[data-theme="executive"] .reader-scroll {
+  background: #070e1a;
 }
 
 /* ===================== Teachers' demo (school profile) ===================== */

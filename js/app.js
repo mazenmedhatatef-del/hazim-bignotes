@@ -106,7 +106,7 @@ async function router() {
 }
 
 export const THEME_BG = {
-  rain: "#f6f4f1", smile: "#f3fbf9", ocean: "#021024", "ocean-light": "#eef7ff", scrubs: "#05080b", munich: "#f6f6f8", salad: "#f3ead8" };
+  rain: "#f6f4f1", smile: "#f3fbf9", ocean: "#021024", "ocean-light": "#eef7ff", scrubs: "#05080b", munich: "#f6f6f8", salad: "#f3ead8", executive: "#0b1526" };
 export function applyTheme() {
   const legacy = { dark: "ocean", light: "ocean-light" };
   const t = legacy[settings.get().theme] || settings.get().theme || "auto";
@@ -205,11 +205,18 @@ window.addEventListener("hashchange", () => takeSetupKey() && router());
 
 applyTheme();
 loadSurgena();
-if (PROFILE.field === "school") document.documentElement.dataset.school = "";
+// school and business lectures can be in Arabic: each paragraph picks its own direction
+if (PROFILE.field === "school" || PROFILE.field === "business") document.documentElement.dataset.school = "";
 if (PROFILE.demo) {
   document.title = "BigNotes — Live demo";
   const sub = document.querySelector(".brand-sub");
   if (sub) sub.textContent = "Study OS · demo";
+}
+if (PROFILE.title) document.title = PROFILE.title;
+if (PROFILE.field === "business") {
+  document.querySelector(".brand-sub").textContent = "Business study OS";
+  import("./wording.js").then((m) => m.startAutoDirection());
+  document.querySelector(".brand-mark").innerHTML = icon("pulse", 20);
 }
 if (PROFILE.field === "dental") document.querySelector(".brand-sub").textContent = "Dental study OS";
 // the teachers' demo: school wording + ready-made sample lessons on first visit

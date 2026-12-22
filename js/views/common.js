@@ -1,4 +1,43 @@
 import { db, dayKey } from "../db.js";
+import { openPdf } from "../pdf.js";
+import { figureCanvas } from "../figure.js";
+
+/** Shows practical pictures; keeps each lecture's PDF open until close(). */
+export function figureViewer() {
+  const pdfs = new Map(); // docId -> Promise<pdf>
+  let last = {}; // the quiz re-draws on every tap: reuse the picture instead of flickering
+  const open = (docId) => {
+    if (!pdfs.has(docId))
+      pdfs.set(
+        docId,
+        db.get("blobs", docId).then((row) => {
+          if (!row) throw new Error("The PDF for this picture isn't on this device.");
+          return openPdf(row.blob);
+        })
+      );
+    return pdfs.get(docId);
+  };
+  return {
+    async show(host, q, reveal) {
+      const k = `${q.id}|${reveal}|${host.clientWidth}`;
+      if (last.k === k) return host.replaceChildren(last.canvas);
+      try {
+        const canvas = await figureCanvas(await open(q.docId), q, { reveal, maxW: host.clientWidth || 720, maxH: Math.max(240, innerHeight * 0.48) });
+        canvas.setAttribute("role", "img");
+        canvas.setAttribute("aria-label", "Picture with one marked structure");
+        if (!host.isConnected) return;
+        last = { k, canvas };
+        host.replaceChildren(canvas);
+      } catch (e) {
+        host.textContent = e.message;
+      }
+    },
+    close() {
+      pdfs.forEach((p) => p.then((d) => d.destroy(), () => {}));
+      pdfs.clear();
+    },
+  };
+}
 
 export async function subjectsMap() {
   const list = await db.all("subjects");

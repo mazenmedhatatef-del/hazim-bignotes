@@ -51,6 +51,7 @@ export async function render(el) {
         <div class="stack-sm"><div class="label">Appearance</div>
           <div class="theme-picker" role="group" aria-label="Theme">${[
             ...(PROFILE.pet ? [[PROFILE.theme, PROFILE.pet.name, PROFILE.pet.desc, ...PROFILE.pet.swatch]] : []),
+            ...(PROFILE.themeOption ? [[PROFILE.theme, ...PROFILE.themeOption]] : []),
             ["auto", "Auto", "Light by day · Scrubs at night", "linear-gradient(135deg,#eef7ff 50%,#05080b 50%)", "#3fe0cb"],
             ["ocean-light", "Ocean Light", "Daytime", "linear-gradient(160deg,#ffffff,#c1e8ff)", "#052659"],
             ["scrubs", "Midnight Scrubs", "OLED black · teal", "linear-gradient(160deg,#0f161d,#000)", "#3fe0cb"],

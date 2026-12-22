@@ -2,8 +2,8 @@
 // Profiles with a personal message (e.g. Lara ← Ahmed) get a letter that unfolds
 // after the intro, and the message greets her every time she opens the app.
 import { settings } from "./db.js";
-import { esc, greetingText, dailyLine } from "./ui.js";
-import { PROFILE, key, CENTER } from "./profile.js";
+import { icon, esc, greetingText, dailyLine } from "./ui.js";
+import { PROFILE, key, CENTER, isBusiness } from "./profile.js";
 
 const SEEN = key("introSeen");
 const LAST = key("greetDay");
@@ -11,7 +11,7 @@ const MSG_SESSION = key("msgShown");
 const today = () => new Date().toDateString();
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const ECG = "M0 70 H150 L170 70 L182 52 L194 70 H232 L246 70 L258 14 L272 122 L286 46 L298 70 H340 L362 70 Q380 40 398 70 H600";
+const ECG = isBusiness ? "M0 122 L70 104 L120 112 L190 80 L240 94 L310 60 L360 76 L430 42 L480 54 L600 14" : "M0 70 H150 L170 70 L182 52 L194 70 H232 L246 70 L258 14 L272 122 L286 46 L298 70 H340 L362 70 Q380 40 398 70 H600";
 const HEART = "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.6 4.5c2 0 3.4 1.1 4.4 2.6 1-1.5 2.4-2.6 4.4-2.6 3.6 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z";
 const ARROW = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>`;
 
@@ -200,7 +200,7 @@ function fullIntro(name) {
           <path class="ecg-glow" d="${ECG}"/><path class="ecg-line" d="${ECG}"/>
           <circle class="ecg-dot" r="5"><animateMotion dur="2.2s" begin="0.2s" fill="freeze" path="${ECG}" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .25 1"/></circle>
         </svg>
-        <div class="intro-brand"><span class="intro-mark" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+        <div class="intro-brand"><span class="intro-mark" aria-hidden="true">${icon("pulse", 30, 'style="stroke-width:2.4"')}</span>
           <span class="intro-word">${letters("bignotes")}<i class="intro-dot"></i></span></div>
         <h1 class="intro-hi">${PROFILE.demo ? `<span class="hi-wave">Welcome to</span> <span class="hi-name">${esc(CENTER || "BigNotes")}</span>` : `<span class="hi-wave">Hi,</span> <span class="hi-name">${esc(name)}</span>`}<span class="hi-period">.</span></h1>
         <p class="intro-sub">Your lectures become questions, flashcards &amp; ${esc(PROFILE.casesLabel.toLowerCase())}.<br>${PROFILE.tagline}</p>
